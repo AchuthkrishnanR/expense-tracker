@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Expense Tracker</title>
+
+    <link rel="stylesheet"
+          href="style.css">
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>💰 Expense Tracker</h1>
+
+        <div class="summary">
+
+            <h2 id="balance">
+            Balance: ₹0
+            </h2>
+
+            <div class="cards">
+
+                <div class="card income-card">
+
+                    <h3>Income</h3>
+
+                    <p id="income">
+                    ₹0
+                    </p>
+
+                </div>
+
+                <div class="card expense-card">
+
+                    <h3>Expense</h3>
+
+                    <p id="expense">
+                    ₹0
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+        <div class="stats">
+
+            <div class="stat-card">
+
+                <h3>Total</h3>
+
+                <p id="total-transactions">
+                0
+                </p>
+
+            </div>
+
+            <div class="stat-card">
+
+                <h3>Income Entries</h3>
+
+                <p id="income-count">
+                0
+                </p>
+
+            </div>
+
+            <div class="stat-card">
+
+                <h3>Expense Entries</h3>
+
+                <p id="expense-count">
+                    0
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="transaction-form">
+
+            <input
+                type="text"
+                id="description"
+                placeholder="Description">
+
+            <input
+                type="number"
+                id="amount"
+                placeholder="Amount">
+
+            <select id="type">
+                <option value="income">
+                    Income
+                </option>
+
+                <option value="expense">
+                    Expense
+                </option>
+
+            </select>
+                <select id="category">
+
+                    <option value="Food">
+                    Food
+                    </option>
+
+                    <option value="Travel">
+                    Travel
+                    </option>
+
+                    <option value="Shopping">
+                    Shopping
+                    </option>
+
+                    <option value="Education">
+                    Education
+                    </option>
+
+                    <option value="Entertainment">
+                    Entertainment
+                    </option>
+
+                    <option value="Salary">
+                    Salary
+                    </option>
+
+                </select>
+
+                
+
+            <button id="add-btn">
+                Add
+            </button>
+
+        </div>
+        <input
+            type="text"
+            id="search-input"
+            placeholder="🔍 Search transactions...">
+
+        <canvas id="expenseChart"></canvas>
+
+        <ul id="transaction-list">
+
+        </ul>
+
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+
+</body>
+
+</html>
