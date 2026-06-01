@@ -20,6 +20,11 @@
     <div class="container">
 
         <h1>💰 Expense Tracker</h1>
+        <button id="theme-toggle">
+
+            🌙 Dark Mode
+
+        </button>
 
         <div class="summary">
 
@@ -148,12 +153,25 @@
             id="search-input"
             placeholder="🔍 Search transactions...">
 
-        <canvas id="expenseChart"></canvas>
+        <div class="dashboard">
 
-        <ul id="transaction-list">
+            <div class="chart-section">
 
-        </ul>
+                <canvas
+                id="expenseChart">
+                </canvas>
 
+            </div>
+
+            <div class="transactions-section">
+
+                <ul id="transaction-list">
+
+                </ul>
+
+            </div>
+
+        </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="script.js"></script>
