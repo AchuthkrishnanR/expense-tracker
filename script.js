@@ -1,379 +1,376 @@
-const description =
-    document.getElementById(
-        "description"
-    );
+// ==========================================================================
+// DOM REFERENCES
+// ==========================================================================
+const descriptionInput = document.getElementById('description');
+const amountInput = document.getElementById('amount');
+const typeSelect = document.getElementById('type');
+const categorySelect = document.getElementById('category');
+const dateInput = document.getElementById('date');
+const transactionForm = document.getElementById('transaction-form');
+const transactionList = document.getElementById('transaction-list');
+const searchInput = document.getElementById('search-input');
+const themeToggle = document.getElementById('theme-toggle');
 
-const amount =
-    document.getElementById(
-        "amount"
-    );
+// Display elements
+const balanceEl = document.getElementById('balance');
+const incomeEl = document.getElementById('income');
+const expenseEl = document.getElementById('expense');
+const totalTransactionsEl = document.getElementById('total-transactions');
+const incomeCountEl = document.getElementById('income-count');
+const expenseCountEl = document.getElementById('expense-count');
+const emptyMsg = document.getElementById('empty-msg');
+const chartEmptyMsg = document.getElementById('chart-empty-msg');
+const toastContainer = document.getElementById('toast-container');
 
-const type =
-    document.getElementById(
-        "type"
-    );
-
-const addBtn =
-    document.getElementById(
-        "add-btn"
-    );
-
-const transactionList =
-    document.getElementById(
-        "transaction-list"
-    );
-
-const balance =
-    document.getElementById(
-        "balance"
-    );
-
-const incomeElement =
-    document.getElementById(
-        "income"
-    );
-
-const expenseElement =
-    document.getElementById(
-        "expense"
-    );
-
-const totalTransactions =
-    document.getElementById(
-        "total-transactions"
-    );
-
-const incomeCount =
-    document.getElementById(
-        "income-count"
-    );
-
-const expenseCount =
-    document.getElementById(
-        "expense-count"
-    );
-
-const category =
-    document.getElementById(
-        "category"
-    );
-const searchInput =
-    document.getElementById(
-        "search-input"
-    );
-const themeToggle =
-    document.getElementById(
-        "theme-toggle"
-    );
+// ==========================================================================
+// STATE
+// ==========================================================================
 let transactions = [];
-let chart;
+let chart = null;
 
-addBtn.addEventListener(
-    "click",
-    addTransaction
-);
-searchInput.addEventListener(
-    "input",
-    renderTransactions
-);
-themeToggle.addEventListener(
-    "click",
-    () => {
+// Chart theme colors
+const CHART_COLORS = [
+    '#6366f1', // indigo
+    '#8b5cf6', // violet
+    '#a78bfa', // light purple
+    '#22c55e', // green
+    '#f59e0b', // amber
+    '#ef4444', // red
+    '#ec4899', // pink
+    '#06b6d4', // cyan
+];
 
-        document.body.classList.toggle(
-            "dark-mode"
-        );
+// ==========================================================================
+// INITIALIZATION
+// ==========================================================================
 
-        if(
-            document.body.classList.contains(
-                "dark-mode"
-            )
-        ) {
+// Set default date to today
+dateInput.valueAsDate = new Date();
 
-            localStorage.setItem(
-                "theme",
-                "dark"
-            );
+// Load saved theme
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme === 'dark') {
+    document.body.classList.add('dark-mode');
+    themeToggle.querySelector('.theme-icon').textContent = '☀️';
+    themeToggle.querySelector('.theme-label').textContent = 'Light Mode';
+}
 
-            themeToggle.textContent =
-                "☀️ Light Mode";
-        }
+// Load saved transactions
+loadTransactions();
 
-        else {
+// ==========================================================================
+// EVENT LISTENERS
+// ==========================================================================
 
-            localStorage.setItem(
-                "theme",
-                "light"
-            );
+// Form submission
+transactionForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    addTransaction();
+});
 
-            themeToggle.textContent =
-                "🌙 Dark Mode";
-        }
+// Enter key support on inputs
+descriptionInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addTransaction();
     }
-);
+});
 
+amountInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addTransaction();
+    }
+});
+
+// Search
+searchInput.addEventListener('input', renderTransactions);
+
+// Theme Toggle
+themeToggle.addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    themeToggle.querySelector('.theme-icon').textContent = isDark ? '☀️' : '🌙';
+    themeToggle.querySelector('.theme-label').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+
+    // Refresh chart for theme
+    updateChart();
+});
+
+// ==========================================================================
+// TOAST NOTIFICATIONS
+// ==========================================================================
+function showToast(message, type = 'error') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+
+    const icon = type === 'success' ? '✅' : '⚠️';
+    toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${message}</span>`;
+
+    toastContainer.appendChild(toast);
+
+    // Auto-dismiss after 3 seconds
+    setTimeout(() => {
+        toast.classList.add('toast-out');
+        toast.addEventListener('animationend', () => toast.remove());
+    }, 3000);
+}
+
+// ==========================================================================
+// ADD TRANSACTION
+// ==========================================================================
 function addTransaction() {
+    const desc = descriptionInput.value.trim();
+    const amt = Number(amountInput.value);
+    const dateVal = dateInput.value;
 
-    const desc =
-        description.value.trim();
-
-    const amt =
-        Number(amount.value);
-
-    if(
-        desc === "" ||
-        amt <= 0
-    ) {
-
+    // Validation with toast feedback
+    if (!desc) {
+        showToast('Please enter a description');
+        descriptionInput.focus();
         return;
     }
 
-    transactions.push({
+    if (!amt || amt <= 0) {
+        showToast('Please enter a valid positive amount');
+        amountInput.focus();
+        return;
+    }
 
-    description: desc,
+    if (!dateVal) {
+        showToast('Please select a date');
+        dateInput.focus();
+        return;
+    }
 
-    amount: amt,
+    // Create transaction object
+    const transaction = {
+        id: Date.now(),
+        description: desc,
+        amount: amt,
+        type: typeSelect.value,
+        category: categorySelect.value,
+        date: dateVal
+    };
 
-    type: type.value,
-
-    category:
-        category.value
-    });
-
-    renderTransactions();
+    transactions.push(transaction);
     saveTransactions();
+    renderTransactions();
 
-    description.value = "";
+    // Reset form
+    descriptionInput.value = '';
+    amountInput.value = '';
+    dateInput.valueAsDate = new Date();
+    descriptionInput.focus();
 
-    amount.value = "";
+    // Success feedback
+    showToast(`${typeSelect.value === 'income' ? 'Income' : 'Expense'} of ₹${amt} added!`, 'success');
 }
 
+// ==========================================================================
+// RENDER TRANSACTIONS
+// ==========================================================================
 function renderTransactions() {
+    transactionList.innerHTML = '';
 
-    transactionList.innerHTML = "";
+    let totalBalance = 0;
+    let totalIncome = 0;
+    let totalExpense = 0;
 
-    let total = 0;
+    const searchQuery = searchInput.value.toLowerCase();
 
-    let income = 0;
-
-    let expense = 0;
-
-    transactions.filter(transaction =>
-    transaction.description
-        .toLowerCase()
-        .includes(
-            searchInput.value
-                .toLowerCase()))
-        .forEach(
-        (transaction,index) => 
-        {
-
-            const li =
-                document.createElement(
-                    "li"
-                );
-
-            li.innerHTML = `
-            <span>
-                ${transaction.description}
-                <br>
-                <small>
-                ${transaction.category}
-                </small>
-            </span>
-
-            <span>
-                ₹${transaction.amount}
-            </span>
-
-            <button class="delete-btn">
-                ❌
-            </button>
-            `;
-
-            transactionList.appendChild(
-                li
-            );
-            li.querySelector(".delete-btn")
-            .addEventListener("click",() => {
-                transactions.splice(
-                index,
-                1);
-
-            renderTransactions();
-            saveTransactions();
-            }
-            );
-
-            if(
-            transaction.type=== "income"
-            ) {
-
-            total +=transaction.amount;
-            income +=transaction.amount;
-            }
-
-            else {
-
-            total -=transaction.amount;
-
-            expense +=transaction.amount;
-            }
-        }
+    // Filter by search
+    const filtered = transactions.filter(tx =>
+        tx.description.toLowerCase().includes(searchQuery) ||
+        tx.category.toLowerCase().includes(searchQuery)
     );
 
-    balance.textContent =
-        `Balance: ₹${total}`;
-    incomeElement.textContent =
-    `₹${income}`;
+    // Show/hide empty state
+    emptyMsg.classList.toggle('visible', filtered.length === 0);
 
-    expenseElement.textContent =
-    `₹${expense}`;
+    // Render each transaction with staggered animation
+    filtered.forEach((tx, index) => {
+        const li = document.createElement('li');
+        li.style.animationDelay = `${index * 0.05}s`;
+
+        const formattedDate = tx.date
+            ? new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+            : '';
+
+        const amountClass = tx.type === 'income' ? 'income-amount' : 'expense-amount';
+        const amountPrefix = tx.type === 'income' ? '+' : '-';
+
+        li.innerHTML = `
+            <div class="tx-info">
+                <span class="tx-desc">${escapeHTML(tx.description)}</span>
+                <div class="tx-meta">
+                    <span class="tx-category">${escapeHTML(tx.category)}</span>
+                    ${formattedDate ? `<span>${formattedDate}</span>` : ''}
+                </div>
+            </div>
+            <span class="tx-amount ${amountClass}">${amountPrefix}₹${tx.amount.toLocaleString('en-IN')}</span>
+            <button class="delete-btn" aria-label="Delete transaction" title="Delete">✕</button>
+        `;
+
+        // Delete handler with animation
+        li.querySelector('.delete-btn').addEventListener('click', () => {
+            li.classList.add('removing');
+            li.addEventListener('animationend', () => {
+                transactions = transactions.filter(t => t.id !== tx.id);
+                saveTransactions();
+                renderTransactions();
+            });
+        });
+
+        transactionList.appendChild(li);
+
+        // Update totals
+        if (tx.type === 'income') {
+            totalBalance += tx.amount;
+            totalIncome += tx.amount;
+        } else {
+            totalBalance -= tx.amount;
+            totalExpense += tx.amount;
+        }
+    });
+
+    // Update summary display
+    balanceEl.textContent = `₹${totalBalance.toLocaleString('en-IN')}`;
+    incomeEl.textContent = `₹${totalIncome.toLocaleString('en-IN')}`;
+    expenseEl.textContent = `₹${totalExpense.toLocaleString('en-IN')}`;
+
     updateStats();
     updateChart();
 }
-function saveTransactions() {
 
-    localStorage.setItem(
-        "transactions",
-        JSON.stringify(
-            transactions
-        )
-    );
-}
-function loadTransactions() {
-
-    const savedTransactions =
-
-        JSON.parse(
-
-            localStorage.getItem(
-                "transactions"
-            )
-
-        ) || [];
-
-    transactions =
-        savedTransactions;
-
-    renderTransactions();
-}
-loadTransactions();
+// ==========================================================================
+// STATS UPDATE
+// ==========================================================================
 function updateStats() {
-
-    totalTransactions.textContent =
-        transactions.length;
-
-    const incomeEntries =
-
-        transactions.filter(
-            transaction =>
-                transaction.type
-                === "income"
-        ).length;
-
-    const expenseEntries =
-
-        transactions.filter(
-            transaction =>
-                transaction.type
-                === "expense"
-        ).length;
-
-    incomeCount.textContent =
-        incomeEntries;
-
-    expenseCount.textContent =
-        expenseEntries;
+    totalTransactionsEl.textContent = transactions.length;
+    incomeCountEl.textContent = transactions.filter(tx => tx.type === 'income').length;
+    expenseCountEl.textContent = transactions.filter(tx => tx.type === 'expense').length;
 }
-function updateChart() {
 
+// ==========================================================================
+// CHART UPDATE
+// ==========================================================================
+function updateChart() {
     const categories = {};
 
-    transactions.forEach(
-        transaction => {
-
-            if(
-                transaction.type ===
-                "expense"
-            ) {
-
-                categories[
-                    transaction.category
-                ] =
-
-                    (
-                        categories[
-                            transaction.category
-                        ] || 0
-                    )
-
-                    +
-
-                    transaction.amount;
-            }
+    transactions.forEach(tx => {
+        if (tx.type === 'expense') {
+            categories[tx.category] = (categories[tx.category] || 0) + tx.amount;
         }
-    );
+    });
 
-    const labels =
-        Object.keys(
-            categories
-        );
+    const labels = Object.keys(categories);
+    const data = Object.values(categories);
 
-    const data =
-        Object.values(
-            categories
-        );
+    // Show/hide empty chart message
+    const hasExpenses = labels.length > 0;
+    chartEmptyMsg.classList.toggle('visible', !hasExpenses);
 
-    const ctx =
-        document
-            .getElementById(
-                "expenseChart"
-            );
+    const ctx = document.getElementById('expenseChart');
 
-    if(chart) {
-
+    if (chart) {
         chart.destroy();
     }
 
-    chart =
-        new Chart(
-            ctx,
-            {
+    // Determine text color based on theme
+    const isDark = document.body.classList.contains('dark-mode');
+    const textColor = isDark ? '#94a3b8' : '#64748b';
 
-                type: "pie",
-
-                data: {
-
-                    labels,
-
-                    datasets: [
-
-                        {
-
-                            data
-
+    chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data,
+                backgroundColor: CHART_COLORS.slice(0, labels.length),
+                borderColor: isDark ? '#1a1633' : '#ffffff',
+                borderWidth: 3,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            cutout: '60%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: textColor,
+                        font: {
+                            family: "'Inter', sans-serif",
+                            size: 12,
+                            weight: 500
+                        },
+                        padding: 16,
+                        usePointStyle: true,
+                        pointStyleWidth: 10
+                    }
+                },
+                tooltip: {
+                    backgroundColor: isDark ? '#1e1b3a' : '#ffffff',
+                    titleColor: isDark ? '#f1f5f9' : '#1e1b3a',
+                    bodyColor: isDark ? '#94a3b8' : '#64748b',
+                    borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
+                    borderWidth: 1,
+                    cornerRadius: 10,
+                    padding: 12,
+                    titleFont: { family: "'Inter', sans-serif", weight: 600 },
+                    bodyFont: { family: "'Fira Code', monospace" },
+                    callbacks: {
+                        label: function(context) {
+                            return ` ₹${context.parsed.toLocaleString('en-IN')}`;
                         }
-
-                    ]
+                    }
                 }
+            },
+            animation: {
+                animateScale: true,
+                animateRotate: true,
+                duration: 600,
+                easing: 'easeOutQuart'
             }
-        );
+        }
+    });
 }
-const savedTheme =
 
-    localStorage.getItem(
-        "theme"
-    );
+// ==========================================================================
+// PERSISTENCE
+// ==========================================================================
+function saveTransactions() {
+    localStorage.setItem('transactions', JSON.stringify(transactions));
+}
 
-if(
-    savedTheme === "dark"
-) {
+function loadTransactions() {
+    const saved = localStorage.getItem('transactions');
+    transactions = saved ? JSON.parse(saved) : [];
 
-    document.body.classList.add(
-        "dark-mode"
-    );
+    // Migration: ensure all old transactions have an id and date
+    transactions = transactions.map(tx => ({
+        id: tx.id || Date.now() + Math.random(),
+        description: tx.description || '',
+        amount: tx.amount || 0,
+        type: tx.type || 'expense',
+        category: tx.category || 'Other',
+        date: tx.date || new Date().toISOString().split('T')[0]
+    }));
 
-    themeToggle.textContent =
-        "☀️ Light Mode";
+    saveTransactions();
+    renderTransactions();
+}
+
+// ==========================================================================
+// UTILITIES
+// ==========================================================================
+function escapeHTML(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
 }

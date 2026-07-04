@@ -1,181 +1,145 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker — Smart Finance Dashboard</title>
+    <meta name="description" content="A premium personal finance dashboard to track income, expenses, and visualize spending patterns.">
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
 
-    <title>Expense Tracker</title>
-
-    <link rel="stylesheet"
-          href="style.css">
-
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <div class="container">
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
 
-        <h1>💰 Expense Tracker</h1>
-        <button id="theme-toggle">
+    <div class="app-wrapper">
 
-            🌙 Dark Mode
-
-        </button>
-
-        <div class="summary">
-
-            <h2 id="balance">
-            Balance: ₹0
-            </h2>
-
-            <div class="cards">
-
-                <div class="card income-card">
-
-                    <h3>Income</h3>
-
-                    <p id="income">
-                    ₹0
-                    </p>
-
-                </div>
-
-                <div class="card expense-card">
-
-                    <h3>Expense</h3>
-
-                    <p id="expense">
-                    ₹0
-                    </p>
-
-                </div>
-
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <h1><span class="logo-icon">💰</span> Expense Tracker</h1>
+                <p class="header-subtitle">Smart Finance Dashboard</p>
             </div>
-
-        </div>
-        <div class="stats">
-
-            <div class="stat-card">
-
-                <h3>Total</h3>
-
-                <p id="total-transactions">
-                0
-                </p>
-
-            </div>
-
-            <div class="stat-card">
-
-                <h3>Income Entries</h3>
-
-                <p id="income-count">
-                0
-                </p>
-
-            </div>
-
-            <div class="stat-card">
-
-                <h3>Expense Entries</h3>
-
-                <p id="expense-count">
-                    0
-                </p>
-
-            </div>
-
-        </div>
-
-        <div class="transaction-form">
-
-            <input
-                type="text"
-                id="description"
-                placeholder="Description">
-
-            <input
-                type="number"
-                id="amount"
-                placeholder="Amount">
-
-            <select id="type">
-                <option value="income">
-                    Income
-                </option>
-
-                <option value="expense">
-                    Expense
-                </option>
-
-            </select>
-                <select id="category">
-
-                    <option value="Food">
-                    Food
-                    </option>
-
-                    <option value="Travel">
-                    Travel
-                    </option>
-
-                    <option value="Shopping">
-                    Shopping
-                    </option>
-
-                    <option value="Education">
-                    Education
-                    </option>
-
-                    <option value="Entertainment">
-                    Entertainment
-                    </option>
-
-                    <option value="Salary">
-                    Salary
-                    </option>
-
-                </select>
-
-                
-
-            <button id="add-btn">
-                Add
+            <button id="theme-toggle" class="theme-btn" aria-label="Toggle theme">
+                <span class="theme-icon">🌙</span>
+                <span class="theme-label">Dark Mode</span>
             </button>
+        </header>
 
-        </div>
-        <input
-            type="text"
-            id="search-input"
-            placeholder="🔍 Search transactions...">
-
-        <div class="dashboard">
-
-            <div class="chart-section">
-
-                <canvas
-                id="expenseChart">
-                </canvas>
-
+        <!-- Summary Cards -->
+        <section class="summary-section">
+            <div class="summary-card balance-card">
+                <div class="card-label">Net Balance</div>
+                <div class="card-value" id="balance">₹0</div>
+                <div class="card-decoration"></div>
             </div>
-
-            <div class="transactions-section">
-
-                <ul id="transaction-list">
-
-                </ul>
-
+            <div class="summary-card income-card">
+                <div class="card-label">Total Income</div>
+                <div class="card-value" id="income">₹0</div>
+                <div class="card-icon">↑</div>
             </div>
+            <div class="summary-card expense-card">
+                <div class="card-label">Total Expenses</div>
+                <div class="card-value" id="expense">₹0</div>
+                <div class="card-icon">↓</div>
+            </div>
+        </section>
 
+        <!-- Stats Row -->
+        <section class="stats-section">
+            <div class="stat-chip">
+                <span class="stat-num" id="total-transactions">0</span>
+                <span class="stat-label">Total</span>
+            </div>
+            <div class="stat-chip">
+                <span class="stat-num" id="income-count">0</span>
+                <span class="stat-label">Income</span>
+            </div>
+            <div class="stat-chip">
+                <span class="stat-num" id="expense-count">0</span>
+                <span class="stat-label">Expenses</span>
+            </div>
+        </section>
+
+        <!-- Add Transaction Form -->
+        <section class="form-section">
+            <h2 class="section-heading">Add Transaction</h2>
+            <form id="transaction-form" class="transaction-form" autocomplete="off">
+                <div class="form-row">
+                    <div class="form-group grow-2">
+                        <label for="description">Description</label>
+                        <input type="text" id="description" placeholder="e.g. Monthly salary, Coffee...">
+                    </div>
+                    <div class="form-group">
+                        <label for="amount">Amount (₹)</label>
+                        <input type="number" id="amount" placeholder="0" min="1">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="type">Type</label>
+                        <select id="type">
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category">
+                            <option value="Salary">Salary</option>
+                            <option value="Food">Food</option>
+                            <option value="Travel">Travel</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Education">Education</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Bills">Bills</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date">
+                    </div>
+                    <div class="form-group form-submit">
+                        <button type="submit" id="add-btn" class="btn-add">
+                            <span class="btn-icon">+</span> Add
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- Search -->
+        <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="search-input" placeholder="Search transactions...">
         </div>
+
+        <!-- Dashboard: Chart + Transactions -->
+        <section class="dashboard-section">
+            <div class="panel chart-panel">
+                <h3 class="panel-title">Spending Breakdown</h3>
+                <div class="chart-wrapper">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+                <p class="chart-empty-msg" id="chart-empty-msg">Add expenses to see your breakdown chart</p>
+            </div>
+            <div class="panel transactions-panel">
+                <h3 class="panel-title">Recent Transactions</h3>
+                <ul id="transaction-list"></ul>
+                <p class="empty-msg" id="empty-msg">No transactions yet. Add one above!</p>
+            </div>
+        </section>
+
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="script.js"></script>
-
 </body>
-
 </html>
